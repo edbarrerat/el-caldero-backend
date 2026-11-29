@@ -52,6 +52,8 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.POST, "/api/v1/usuarios/registro").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/autenticacion/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/autenticacion/refresh").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/autenticacion/logout").permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/api/v1/productos", "/api/v1/productos/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/metodos-pago", "/api/v1/metodos-pago/*").permitAll()

@@ -9,9 +9,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 
+import cl.elcaldero.el_caldero_backend.dto.RenovacionTokenDTO;
 import cl.elcaldero.el_caldero_backend.dto.LoginUsuarioDTO;
 import cl.elcaldero.el_caldero_backend.dto.AutenticacionRespuestaDTO;
 import cl.elcaldero.el_caldero_backend.service.AutenticacionService;
+
 
 @RestController
 @RequestMapping("/api/v1/autenticacion")
@@ -28,5 +30,21 @@ public class AutenticacionController {
             @Valid @RequestBody LoginUsuarioDTO dto) {
 
         return ResponseEntity.ok(autenticacionService.iniciarSesion(dto));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<AutenticacionRespuestaDTO> renovarAutenticacion(
+            @Valid @RequestBody RenovacionTokenDTO dto) {
+
+        return ResponseEntity.ok(autenticacionService.renovarAutenticacion(dto));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> cerrarSesion(
+            @Valid @RequestBody RenovacionTokenDTO dto) {
+
+        autenticacionService.cerrarSesion(dto);
+
+        return ResponseEntity.noContent().build();
     }
 }
