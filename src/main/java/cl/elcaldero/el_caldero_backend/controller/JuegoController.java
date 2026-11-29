@@ -16,7 +16,7 @@ import cl.elcaldero.el_caldero_backend.service.JuegoService;
 import jakarta.validation.Valid;
 
 @RestController 
-@RequestMapping("/api/juegos")
+@RequestMapping("/api/v1/juegos")
 public class JuegoController {
 
     private final JuegoService juegoService;
