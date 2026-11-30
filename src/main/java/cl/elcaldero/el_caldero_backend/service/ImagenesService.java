@@ -1,8 +1,11 @@
 package cl.elcaldero.el_caldero_backend.service;
 
 import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import cl.elcaldero.el_caldero_backend.dto.ImagenesDTO;
 import cl.elcaldero.el_caldero_backend.model.Imagenes;
 import cl.elcaldero.el_caldero_backend.repository.ImagenesRepository;
 import cl.elcaldero.el_caldero_backend.repository.ProductoRepository;
@@ -18,41 +21,58 @@ public class ImagenesService {
         this.productoRepository = productoRepository;
     }
 
-    public List<Imagenes> listarImagenes() {
-        return imagenesRepository.findAll();
+    private ImagenesDTO convertirADTO(Imagenes imagen) {
+        ImagenesDTO dto = new ImagenesDTO();
+        dto.setIdImagen(imagen.getIdImagen());
+        dto.setUrl(imagen.getUrl());
+        dto.setPrincipal(imagen.getPrincipal());
+        dto.setIdProducto(imagen.getIdProducto());
+        return dto;
     }
 
-    public List<Imagenes> listarImagenesPorProducto(Integer idProducto) {
-        return imagenesRepository.findByIdProducto(idProducto);
+    public List<ImagenesDTO> listarImagenes() {
+        return imagenesRepository.findAll().stream()
+                .map(this::convertirADTO)
+                .toList();
+    }
+
+    public List<ImagenesDTO> listarImagenesPorProducto(Integer idProducto) {
+        return imagenesRepository.findByIdProducto(idProducto).stream()
+                .map(this::convertirADTO)
+                .toList();
     }
 
     @Transactional
-    public Imagenes guardarImagen(Imagenes imagen) {
-        if (!productoRepository.existsById(imagen.getIdProducto())) {
+    public ImagenesDTO guardarImagen(ImagenesDTO dto) {
+        if (!productoRepository.existsById(dto.getIdProducto())) {
             throw new IllegalArgumentException("El producto indicado no existe");
         }
-        if (Boolean.TRUE.equals(imagen.getPrincipal())) {
-            desmarcarPrincipalAnterior(imagen.getIdProducto());
+        if (Boolean.TRUE.equals(dto.getPrincipal())) {
+            desmarcarPrincipalAnterior(dto.getIdProducto());
         }
-        return imagenesRepository.save(imagen);
+        Imagenes imagen = new Imagenes();
+        imagen.setUrl(dto.getUrl().trim());
+        imagen.setPrincipal(dto.getPrincipal());
+        imagen.setIdProducto(dto.getIdProducto());
+        return convertirADTO(imagenesRepository.save(imagen));
     }
 
     @Transactional
-    public Imagenes actualizarImagen(Integer id, Imagenes imagen) {
+    public ImagenesDTO actualizarImagen(Integer id, ImagenesDTO dto) {
         Imagenes existente = imagenesRepository.findById(id).orElse(null);
         if (existente == null) {
             return null;
         }
-        if (!productoRepository.existsById(imagen.getIdProducto())) {
+        if (!productoRepository.existsById(dto.getIdProducto())) {
             throw new IllegalArgumentException("El producto indicado no existe");
         }
-        if (Boolean.TRUE.equals(imagen.getPrincipal())) {
-            desmarcarPrincipalAnterior(imagen.getIdProducto());
+        if (Boolean.TRUE.equals(dto.getPrincipal())) {
+            desmarcarPrincipalAnterior(dto.getIdProducto());
         }
-        existente.setUrl(imagen.getUrl());
-        existente.setPrincipal(imagen.getPrincipal());
-        existente.setIdProducto(imagen.getIdProducto());
-        return imagenesRepository.save(existente);
+        existente.setUrl(dto.getUrl().trim());
+        existente.setPrincipal(dto.getPrincipal());
+        existente.setIdProducto(dto.getIdProducto());
+        return convertirADTO(imagenesRepository.save(existente));
     }
 
     public boolean eliminarImagen(Integer id) {

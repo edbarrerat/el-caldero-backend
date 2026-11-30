@@ -1,7 +1,10 @@
 package cl.elcaldero.el_caldero_backend.service;
 
 import java.util.List;
+
 import org.springframework.stereotype.Service;
+
+import cl.elcaldero.el_caldero_backend.dto.TipoDTO;
 import cl.elcaldero.el_caldero_backend.model.Tipo;
 import cl.elcaldero.el_caldero_backend.repository.TipoRepository;
 
@@ -14,29 +17,41 @@ public class TipoService {
         this.tipoRepository = tipoRepository;
     }
 
-    public List<Tipo> listarTipos() {
-        return tipoRepository.findAll();
+    private TipoDTO convertirADTO(Tipo tipo) {
+        TipoDTO dto = new TipoDTO();
+        dto.setIdTipo(tipo.getIdTipo());
+        dto.setNombre(tipo.getNombre());
+        return dto;
     }
 
-    public Tipo guardarTipo(Tipo tipo) {
-        if (tipoRepository.existsByNombreIgnoreCase(tipo.getNombre().trim())) {
+    public List<TipoDTO> listarTipos() {
+        return tipoRepository.findAll().stream()
+                .map(this::convertirADTO)
+                .toList();
+    }
+
+    public TipoDTO guardarTipo(TipoDTO dto) {
+        String nombreLimpio = dto.getNombre().trim();
+        if (tipoRepository.existsByNombreIgnoreCase(nombreLimpio)) {
             throw new IllegalArgumentException("Ya existe un tipo con ese nombre");
         }
-        return tipoRepository.save(tipo);
+        Tipo tipo = new Tipo();
+        tipo.setNombre(nombreLimpio);
+        return convertirADTO(tipoRepository.save(tipo));
     }
 
-    public Tipo actualizarTipo(Integer id, Tipo tipo) {
-    Tipo existente = tipoRepository.findById(id).orElse(null);
-    if (existente == null) {
-        return null;
-    }
-    String nombreLimpio = tipo.getNombre().trim();
-    if (!existente.getNombre().equalsIgnoreCase(nombreLimpio)
-            && tipoRepository.existsByNombreIgnoreCase(nombreLimpio)) {
-        throw new IllegalArgumentException("Ya existe un tipo con ese nombre");
-    }
-    existente.setNombre(nombreLimpio);
-    return tipoRepository.save(existente);
+    public TipoDTO actualizarTipo(Integer id, TipoDTO dto) {
+        Tipo existente = tipoRepository.findById(id).orElse(null);
+        if (existente == null) {
+            return null;
+        }
+        String nombreLimpio = dto.getNombre().trim();
+        if (!existente.getNombre().equalsIgnoreCase(nombreLimpio)
+                && tipoRepository.existsByNombreIgnoreCase(nombreLimpio)) {
+            throw new IllegalArgumentException("Ya existe un tipo con ese nombre");
+        }
+        existente.setNombre(nombreLimpio);
+        return convertirADTO(tipoRepository.save(existente));
     }
 
     public boolean eliminarTipo(Integer id) {

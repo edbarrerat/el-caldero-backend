@@ -4,13 +4,14 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import cl.elcaldero.el_caldero_backend.dto.RegionDTO;
 import cl.elcaldero.el_caldero_backend.model.Region;
 import cl.elcaldero.el_caldero_backend.repository.ComunaRepository;
 import cl.elcaldero.el_caldero_backend.repository.RegionRepository;
 
-@Service 
+@Service
 public class RegionService {
-    
+
     private final RegionRepository regionRepository;
     private final ComunaRepository comunaRepository;
 
@@ -19,29 +20,41 @@ public class RegionService {
         this.comunaRepository = comunaRepository;
     }
 
-    public List<Region> listarRegiones() {
-        return regionRepository.findAll();
+    private RegionDTO convertirADTO(Region region) {
+        RegionDTO dto = new RegionDTO();
+        dto.setIdRegion(region.getIdRegion());
+        dto.setNombre(region.getNombre());
+        return dto;
     }
 
-    public Region guardarRegion(Region region) {
-        if(regionRepository.existsByNombreIgnoreCase(region.getNombre().trim())) {
+    public List<RegionDTO> listarRegiones() {
+        return regionRepository.findAll().stream()
+                .map(this::convertirADTO)
+                .toList();
+    }
+
+    public RegionDTO guardarRegion(RegionDTO dto) {
+        String nombreLimpio = dto.getNombre().trim();
+        if (regionRepository.existsByNombreIgnoreCase(nombreLimpio)) {
             throw new IllegalArgumentException("La región ya existe");
         }
-        return regionRepository.save(region);
+        Region region = new Region();
+        region.setNombre(nombreLimpio);
+        return convertirADTO(regionRepository.save(region));
     }
 
-    public Region actualizarRegion(Integer id, Region region) {
-    Region existente = regionRepository.findById(id).orElse(null);
-    if (existente == null) {
-        return null;
-    }
-    String nombreLimpio = region.getNombre().trim();
-    if (!existente.getNombre().equalsIgnoreCase(nombreLimpio) 
-            && regionRepository.existsByNombreIgnoreCase(nombreLimpio)) {
-        throw new IllegalArgumentException("La región ya existe");
-    }
-    existente.setNombre(nombreLimpio);
-    return regionRepository.save(existente);
+    public RegionDTO actualizarRegion(Integer id, RegionDTO dto) {
+        Region existente = regionRepository.findById(id).orElse(null);
+        if (existente == null) {
+            return null;
+        }
+        String nombreLimpio = dto.getNombre().trim();
+        if (!existente.getNombre().equalsIgnoreCase(nombreLimpio)
+                && regionRepository.existsByNombreIgnoreCase(nombreLimpio)) {
+            throw new IllegalArgumentException("La región ya existe");
+        }
+        existente.setNombre(nombreLimpio);
+        return convertirADTO(regionRepository.save(existente));
     }
 
     public boolean eliminarRegion(Integer id) {
@@ -55,6 +68,3 @@ public class RegionService {
         return true;
     }
 }
-
-    
-

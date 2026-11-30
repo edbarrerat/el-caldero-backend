@@ -44,4 +44,11 @@ public class Direccion {
     @NotNull(message = "La comuna es obligatoria")
     @Column(name = "id_comuna", nullable = false)
     private Integer idComuna;
+
+    @NotNull(message = "El usuario es obligatorio")
+    @Column(name = "id_usuario", nullable = false)
+    private Integer idUsuario;
+
+    @Column(name = "activo", nullable = false)
+    private Boolean activo = true;
 }

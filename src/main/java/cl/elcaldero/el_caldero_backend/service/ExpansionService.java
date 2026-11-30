@@ -4,12 +4,14 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import cl.elcaldero.el_caldero_backend.dto.ExpansionDTO;
 import cl.elcaldero.el_caldero_backend.model.Expansion;
 import cl.elcaldero.el_caldero_backend.repository.ExpansionRepository;
 import cl.elcaldero.el_caldero_backend.repository.JuegoRepository;
 
-@Service 
+@Service
 public class ExpansionService {
+
     private final ExpansionRepository expansionRepository;
     private final JuegoRepository juegoRepository;
 
@@ -18,32 +20,47 @@ public class ExpansionService {
         this.juegoRepository = juegoRepository;
     }
 
-    public List<Expansion> listarExpansiones() {
-        return expansionRepository.findAll();
+    private ExpansionDTO convertirADTO(Expansion expansion) {
+        ExpansionDTO dto = new ExpansionDTO();
+        dto.setIdExpansion(expansion.getIdExpansion());
+        dto.setNombre(expansion.getNombre());
+        dto.setIdJuego(expansion.getIdJuego());
+        return dto;
     }
 
-    public List<Expansion> listarExpansionesPorJuego(Integer idJuego) {
-        return expansionRepository.findByIdJuego(idJuego);
+    public List<ExpansionDTO> listarExpansiones() {
+        return expansionRepository.findAll().stream()
+                .map(this::convertirADTO)
+                .toList();
     }
 
-    public Expansion guardarExpansion(Expansion expansion) {
-        if (!juegoRepository.existsById(expansion.getIdJuego())) {
-            throw new IllegalArgumentException("El juego con ID " + expansion.getIdJuego() + " no existe.");
+    public List<ExpansionDTO> listarExpansionesPorJuego(Integer idJuego) {
+        return expansionRepository.findByIdJuego(idJuego).stream()
+                .map(this::convertirADTO)
+                .toList();
+    }
+
+    public ExpansionDTO guardarExpansion(ExpansionDTO dto) {
+        if (!juegoRepository.existsById(dto.getIdJuego())) {
+            throw new IllegalArgumentException("El juego con ID " + dto.getIdJuego() + " no existe.");
         }
-        return expansionRepository.save(expansion);
+        Expansion expansion = new Expansion();
+        expansion.setNombre(dto.getNombre().trim());
+        expansion.setIdJuego(dto.getIdJuego());
+        return convertirADTO(expansionRepository.save(expansion));
     }
 
-    public Expansion actualizarExpansion(Integer id, Expansion expansion) {
+    public ExpansionDTO actualizarExpansion(Integer id, ExpansionDTO dto) {
         Expansion existente = expansionRepository.findById(id).orElse(null);
         if (existente == null) {
             return null;
         }
-        if (!juegoRepository.existsById(expansion.getIdJuego())) {
+        if (!juegoRepository.existsById(dto.getIdJuego())) {
             throw new IllegalArgumentException("El juego indicado no existe");
         }
-        existente.setNombre(expansion.getNombre());
-        existente.setIdJuego(expansion.getIdJuego());
-        return expansionRepository.save(existente);
+        existente.setNombre(dto.getNombre().trim());
+        existente.setIdJuego(dto.getIdJuego());
+        return convertirADTO(expansionRepository.save(existente));
     }
 
     public boolean eliminarExpansion(Integer id) {
@@ -53,7 +70,4 @@ public class ExpansionService {
         }
         return false;
     }
-
-    
-
 }

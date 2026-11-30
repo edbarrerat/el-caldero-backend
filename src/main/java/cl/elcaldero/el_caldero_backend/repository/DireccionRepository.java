@@ -8,4 +8,7 @@ import cl.elcaldero.el_caldero_backend.model.Direccion;
 @Repository
 public interface DireccionRepository extends JpaRepository<Direccion, Integer> {
     List<Direccion> findByIdComuna(Integer idComuna);
+    List<Direccion> findByActivoTrue();
+    List<Direccion> findByIdUsuarioAndActivoTrue(Integer idUsuario);
+    List<Direccion> findByIdComunaAndActivoTrue(Integer idComuna);
 }
