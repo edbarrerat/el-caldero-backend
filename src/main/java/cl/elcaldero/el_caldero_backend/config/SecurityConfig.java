@@ -49,6 +49,13 @@ public class SecurityConfig {
                                 response.setStatus(HttpServletResponse.SC_FORBIDDEN))
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs",
+                                "/v3/api-docs/**",
+                                "/v3/api-docs.yaml")
+                                .permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/pedidos")
                                 .hasRole("CLIENTE")
