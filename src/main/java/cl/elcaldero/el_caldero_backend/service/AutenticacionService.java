@@ -7,7 +7,6 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import cl.elcaldero.el_caldero_backend.dto.RenovacionTokenDTO;
-import cl.elcaldero.el_caldero_backend.model.SesionRefresh;
 import cl.elcaldero.el_caldero_backend.dto.LoginUsuarioDTO;
 import cl.elcaldero.el_caldero_backend.dto.AutenticacionRespuestaDTO;
 import cl.elcaldero.el_caldero_backend.dto.UsuarioRespuestaDTO;
@@ -38,7 +37,7 @@ public class AutenticacionService {
     @Transactional
     public AutenticacionRespuestaDTO iniciarSesion(LoginUsuarioDTO dto) {
 
-        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(dto.getEmail());
+        Usuario usuario = usuarioRepository.findUsuarioByEmailIgnoreCase(dto.getEmail());
 
         if (usuario == null) {
             throw new ResponseStatusException(
@@ -74,16 +73,26 @@ public class AutenticacionService {
 
     @Transactional
     public AutenticacionRespuestaDTO renovarAutenticacion(RenovacionTokenDTO dto) {
-        SesionRefresh sesion = sesionRefreshService.validarSesion(dto.getRefreshToken());
+        Integer idUsuario = sesionRefreshService.identificarUsuario(dto.getRefreshToken());
 
-        Usuario usuario = usuarioRepository.findById(sesion.getIdUsuario()).orElse(null);
+        if (idUsuario == null) {
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED, "Refresh Token invalido"
+            );
+        }
+
+        Usuario usuario = usuarioRepository.findByIdUsuario(idUsuario);
 
         if (usuario == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no valido");
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED, "Usuario no valido"
+            );
         }
 
         if (!Boolean.TRUE.equals(usuario.getActivo())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario inactivo");
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED, "Usuario inactivo"
+            );
         }
 
         String refreshToken = sesionRefreshService.renovarSesion(dto.getRefreshToken());

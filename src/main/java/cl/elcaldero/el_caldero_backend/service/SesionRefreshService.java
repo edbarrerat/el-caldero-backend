@@ -116,4 +116,15 @@ public class SesionRefreshService {
             sesionRefreshRepository.save(sesion);
         }
     }
+
+    @Transactional
+    public void revocarSesionesUsuario(Integer idUsuario) {
+        sesionRefreshRepository.revocarSesionesPorUsuario(idUsuario);
+    }
+
+    public Integer identificarUsuario(String refreshToken) {
+        String tokenHash = generarHash(refreshToken);
+
+        return sesionRefreshRepository.buscarIdUsuarioPorTokenHash(tokenHash);
+    }
 }

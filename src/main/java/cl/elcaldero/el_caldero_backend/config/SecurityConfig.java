@@ -74,7 +74,12 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/estados", "/api/v1/estados/*").hasRole("ADMINISTRADOR")
                         .requestMatchers("/api/v1/metodos-pago", "/api/v1/metodos-pago/*").hasRole("ADMINISTRADOR")
                         .requestMatchers("/api/v1/metodos-envio", "/api/v1/metodos-envio/*").hasRole("ADMINISTRADOR")
-                        .requestMatchers("/api/v1/usuarios", "/api/v1/usuarios/*").hasRole("ADMINISTRADOR")
+                        .requestMatchers(
+                                "/api/v1/usuarios",
+                                "/api/v1/usuarios/*",
+                                "/api/v1/usuarios/*/rol",
+                                "/api/v1/usuarios/*/estado")
+                                .hasRole("ADMINISTRADOR")
 
                         .requestMatchers("/error").permitAll()
                         .anyRequest().denyAll()
