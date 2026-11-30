@@ -49,7 +49,18 @@ public class SecurityConfig {
                                 response.setStatus(HttpServletResponse.SC_FORBIDDEN))
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/pedidos")
+                                .hasRole("CLIENTE")
 
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/pedidos",
+                                "/api/v1/pedidos/*")
+                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR", "CLIENTE")
+
+                        .requestMatchers(HttpMethod.PATCH,
+                                "/api/v1/pedidos/*/estado")
+                                .hasRole("ADMINISTRADOR")
                         .requestMatchers(HttpMethod.POST, "/api/v1/usuarios/registro").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/autenticacion/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/autenticacion/refresh").permitAll()
