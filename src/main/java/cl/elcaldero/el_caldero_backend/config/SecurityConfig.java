@@ -81,6 +81,8 @@ public class SecurityConfig {
                                 "/api/v1/usuarios/*/estado")
                                 .hasRole("ADMINISTRADOR")
 
+                        .requestMatchers("/api/v1/contactos", "/api/v1/contactos/*")
+                                .hasAnyRole("ADMINISTRADOR", "CLIENTE")
                         .requestMatchers("/error").permitAll()
                         .anyRequest().denyAll()
                 )
