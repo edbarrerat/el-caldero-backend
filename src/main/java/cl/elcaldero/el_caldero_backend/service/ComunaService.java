@@ -4,6 +4,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import cl.elcaldero.el_caldero_backend.model.Comuna;
 import cl.elcaldero.el_caldero_backend.repository.ComunaRepository;
+import cl.elcaldero.el_caldero_backend.repository.DireccionRepository;
 import cl.elcaldero.el_caldero_backend.repository.RegionRepository;
 
 @Service
@@ -11,10 +12,12 @@ public class ComunaService {
 
     private final ComunaRepository comunaRepository;
     private final RegionRepository regionRepository;
+    private final DireccionRepository direccionRepository;
 
-    public ComunaService(ComunaRepository comunaRepository, RegionRepository regionRepository) {
+    public ComunaService(ComunaRepository comunaRepository, RegionRepository regionRepository, DireccionRepository direccionRepository) {
         this.comunaRepository = comunaRepository;
         this.regionRepository = regionRepository;
+        this.direccionRepository = direccionRepository;
     }
 
     public List<Comuna> listarComunas() {
@@ -46,10 +49,13 @@ public class ComunaService {
     }
 
     public boolean eliminarComuna(Integer id) {
-        if (comunaRepository.existsById(id)) {
-            comunaRepository.deleteById(id);
-            return true;
+        if (!comunaRepository.existsById(id)) {
+            return false;
         }
-        return false;
+        if (!direccionRepository.findByIdComuna(id).isEmpty()) {
+            throw new IllegalArgumentException("No se puede eliminar la comuna porque tiene direcciones asociadas");
+        }
+        comunaRepository.deleteById(id);
+        return true;
     }
 }

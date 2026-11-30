@@ -3,15 +3,18 @@ package cl.elcaldero.el_caldero_backend.service;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import cl.elcaldero.el_caldero_backend.model.Juego;
+import cl.elcaldero.el_caldero_backend.repository.ExpansionRepository;
 import cl.elcaldero.el_caldero_backend.repository.JuegoRepository;
 
 @Service
 public class JuegoService {
 
     private final JuegoRepository juegoRepository;
+    private final ExpansionRepository expansionRepository;
 
-    public JuegoService(JuegoRepository juegoRepository) {
+    public JuegoService(JuegoRepository juegoRepository, ExpansionRepository expansionRepository) {
         this.juegoRepository = juegoRepository;
+        this.expansionRepository = expansionRepository;
     }
 
     public List<Juego> listarJuegos() {
@@ -19,6 +22,11 @@ public class JuegoService {
     }
 
     public Juego guardarJuego(Juego juego) {
+        String nombreLimpio = juego.getNombre().trim();
+        if (juegoRepository.existsByNombreIgnoreCase(nombreLimpio)) {
+            throw new IllegalArgumentException("El juego ya existe");
+        }
+        juego.setNombre(nombreLimpio);
         return juegoRepository.save(juego);
     }
 
@@ -27,17 +35,23 @@ public class JuegoService {
         if (existente == null) {
             return null;
         }
-        existente.setNombre(juego.getNombre());
+        String nombreLimpio = juego.getNombre().trim();
+        if (!existente.getNombre().equalsIgnoreCase(nombreLimpio)
+                && juegoRepository.existsByNombreIgnoreCase(nombreLimpio)) {
+            throw new IllegalArgumentException("El juego ya existe");
+        }
+        existente.setNombre(nombreLimpio);
         return juegoRepository.save(existente);
     }
 
     public boolean eliminarJuego(Integer id) {
-        if (juegoRepository.existsById(id)) {
-            juegoRepository.deleteById(id);
-            return true;
+        if (!juegoRepository.existsById(id)) {
+            return false;
         }
-        return false;
+        if (!expansionRepository.findByIdJuego(id).isEmpty()) {
+            throw new IllegalArgumentException("No se puede eliminar el juego porque tiene expansiones asociadas");
+        }
+        juegoRepository.deleteById(id);
+        return true;
     }
-
-    
 }

@@ -25,13 +25,18 @@ public class MarcaService {
         return marcaRepository.save(marca);
     }
 
-    public Marca actualizarMarca(Integer id, Marca marca) {
-        Marca existente = marcaRepository.findById(id).orElse(null);
-        if (existente == null) {
-            return null;
-        }
-        existente.setNombre(marca.getNombre());
-        return marcaRepository.save(existente);
+   public Marca actualizarMarca(Integer id, Marca marca) {
+    Marca existente = marcaRepository.findById(id).orElse(null);
+    if (existente == null) {
+        return null;
+    }
+    String nombreLimpio = marca.getNombre().trim();
+    if (!existente.getNombre().equalsIgnoreCase(nombreLimpio)
+            && marcaRepository.existsByNombreIgnoreCase(nombreLimpio)) {
+        throw new IllegalArgumentException("Ya existe una marca con ese nombre");
+    }
+    existente.setNombre(nombreLimpio);
+    return marcaRepository.save(existente);
     }
 
     public boolean eliminarMarca(Integer id) {

@@ -26,12 +26,17 @@ public class TipoService {
     }
 
     public Tipo actualizarTipo(Integer id, Tipo tipo) {
-        Tipo existente = tipoRepository.findById(id).orElse(null);
-        if (existente == null) {
-            return null;
-        }
-        existente.setNombre(tipo.getNombre());
-        return tipoRepository.save(existente);
+    Tipo existente = tipoRepository.findById(id).orElse(null);
+    if (existente == null) {
+        return null;
+    }
+    String nombreLimpio = tipo.getNombre().trim();
+    if (!existente.getNombre().equalsIgnoreCase(nombreLimpio)
+            && tipoRepository.existsByNombreIgnoreCase(nombreLimpio)) {
+        throw new IllegalArgumentException("Ya existe un tipo con ese nombre");
+    }
+    existente.setNombre(nombreLimpio);
+    return tipoRepository.save(existente);
     }
 
     public boolean eliminarTipo(Integer id) {
