@@ -78,20 +78,40 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/productos", "/api/v1/productos/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/metodos-pago", "/api/v1/metodos-pago/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/metodos-envio", "/api/v1/metodos-envio/*").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                                        "/api/v1/regiones", "/api/v1/regiones/*",
+                                                        "/api/v1/comunas", "/api/v1/comunas/*", "/api/v1/comunas/region/*",
+                                                        "/api/v1/juegos", "/api/v1/juegos/*",
+                                                        "/api/v1/expansiones", "/api/v1/expansiones/*", "/api/v1/expansiones/juego/*",
+                                                        "/api/v1/marcas", "/api/v1/marcas/*",
+                                                        "/api/v1/tipos", "/api/v1/tipos/*",
+                                                        "/api/v1/imagenes", "/api/v1/imagenes/*", "/api/v1/imagenes/producto/*").permitAll()
 
                         .requestMatchers("/api/v1/productos", "/api/v1/productos/*").hasRole("ADMINISTRADOR")
                         .requestMatchers("/api/v1/estados", "/api/v1/estados/*").hasRole("ADMINISTRADOR")
                         .requestMatchers("/api/v1/metodos-pago", "/api/v1/metodos-pago/*").hasRole("ADMINISTRADOR")
                         .requestMatchers("/api/v1/metodos-envio", "/api/v1/metodos-envio/*").hasRole("ADMINISTRADOR")
                         .requestMatchers(
-                                "/api/v1/usuarios",
-                                "/api/v1/usuarios/*",
-                                "/api/v1/usuarios/*/rol",
-                                "/api/v1/usuarios/*/estado")
-                                .hasRole("ADMINISTRADOR")
+                                        "/api/v1/usuarios",
+                                        "/api/v1/usuarios/*",
+                                        "/api/v1/usuarios/*/rol",
+                                        "/api/v1/usuarios/*/estado").hasRole("ADMINISTRADOR")
 
-                        .requestMatchers("/api/v1/contactos", "/api/v1/contactos/*")
-                                .hasAnyRole("ADMINISTRADOR", "CLIENTE")
+                        .requestMatchers("/api/v1/contactos", "/api/v1/contactos/*").hasAnyRole("ADMINISTRADOR", "CLIENTE")
+                        .requestMatchers(
+                                        "/api/v1/regiones", "/api/v1/regiones/*",
+                                        "/api/v1/comunas", "/api/v1/comunas/*",
+                                        "/api/v1/juegos", "/api/v1/juegos/*",
+                                        "/api/v1/expansiones", "/api/v1/expansiones/*",
+                                        "/api/v1/marcas", "/api/v1/marcas/*",
+                                        "/api/v1/tipos", "/api/v1/tipos/*",
+                                        "/api/v1/imagenes", "/api/v1/imagenes/*").hasRole("ADMINISTRADOR")
+
+                .requestMatchers(
+                        "/api/v1/direcciones",
+                        "/api/v1/direcciones/*",
+                        "/api/v1/direcciones/comuna/*",
+                        "/api/v1/direcciones/usuario/*").hasAnyRole("ADMINISTRADOR", "CLIENTE")
                         .requestMatchers("/error").permitAll()
                         .anyRequest().denyAll()
                 )
