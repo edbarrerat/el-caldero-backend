@@ -93,8 +93,16 @@ public class PedidoService {
         DetallePedidoRespuestaDTO respuesta =
                 new DetallePedidoRespuestaDTO();
 
+        Producto producto = productoRepository.findById(
+                detalle.getIdProducto()).orElse(null);
+
         respuesta.setIdDetalle(detalle.getIdDetalle());
         respuesta.setIdProducto(detalle.getIdProducto());
+
+        if (producto != null) {
+            respuesta.setNombreProducto(producto.getNombre());
+        }
+
         respuesta.setCantidad(detalle.getCantidad());
         respuesta.setPrecioUnitario(detalle.getPrecioUnitario());
 
@@ -105,11 +113,27 @@ public class PedidoService {
 
         PedidoRespuestaDTO respuesta = new PedidoRespuestaDTO();
 
+        Usuario cliente = usuarioRepository.findById(
+                pedido.getIdUsuario()).orElse(null);
+
+        Estado estado = estadoRepository.findById(
+                pedido.getIdEstado()).orElse(null);
+
         respuesta.setIdPedido(pedido.getIdPedido());
         respuesta.setFecha(pedido.getFecha());
         respuesta.setTotal(pedido.getTotal());
         respuesta.setIdUsuario(pedido.getIdUsuario());
+
+        if (cliente != null) {
+            respuesta.setNombreCliente(cliente.getNombre());
+        }
+
         respuesta.setIdEstado(pedido.getIdEstado());
+
+        if (estado != null) {
+            respuesta.setNombreEstado(estado.getNombre());
+        }
+
         respuesta.setIdMetodoPago(pedido.getIdMetodoPago());
         respuesta.setIdMetodoEnvio(pedido.getIdMetodoEnvio());
         respuesta.setIdDireccionEnvio(pedido.getIdDireccionEnvio());

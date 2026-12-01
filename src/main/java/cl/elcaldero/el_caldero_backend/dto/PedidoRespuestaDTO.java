@@ -17,7 +17,11 @@ public class PedidoRespuestaDTO {
 
     private Integer idUsuario;
 
+    private String nombreCliente;
+
     private Integer idEstado;
+
+    private String nombreEstado;
 
     private Integer idMetodoPago;
 

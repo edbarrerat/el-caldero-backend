@@ -11,6 +11,8 @@ public class DetallePedidoRespuestaDTO {
 
     private Integer idProducto;
 
+    private String nombreProducto;
+
     private Integer cantidad;
 
     private BigDecimal precioUnitario;
