@@ -31,6 +31,7 @@ public class PedidoService {
     private final MetodoPagoRepository metodoPagoRepository;
     private final MetodoEnvioRepository metodoEnvioRepository;
     private final EntityManager entityManager;
+    private final DireccionRepository direccionRepository;
 
     public PedidoService(
             PedidoRepository pedidoRepository,
@@ -40,6 +41,7 @@ public class PedidoService {
             EstadoRepository estadoRepository,
             MetodoPagoRepository metodoPagoRepository,
             MetodoEnvioRepository metodoEnvioRepository,
+            DireccionRepository direccionRepository,
             EntityManager entityManager) {
 
         this.pedidoRepository = pedidoRepository;
@@ -49,6 +51,7 @@ public class PedidoService {
         this.estadoRepository = estadoRepository;
         this.metodoPagoRepository = metodoPagoRepository;
         this.metodoEnvioRepository = metodoEnvioRepository;
+        this.direccionRepository = direccionRepository;
         this.entityManager = entityManager;
     }
 
@@ -163,6 +166,26 @@ public class PedidoService {
                     "Solo los clientes pueden crear pedidos");
         }
 
+        usuario = usuarioRepository.findByIdUsuario(usuario.getIdUsuario());
+
+        if (usuario == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED, "Usuario no autorizado");
+        }
+
+        entityManager.refresh(usuario, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+
+        if (!Boolean.TRUE.equals(usuario.getActivo())) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED, "Usuario no autorizado");
+        }
+
+        if (!Integer.valueOf(2).equals(usuario.getIdRol())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Solo los clientes pueden crear pedidos");
+        }
+
         if (solicitud.getDetalles() == null
                 || solicitud.getDetalles().isEmpty()) {
 
@@ -191,23 +214,45 @@ public class PedidoService {
 
         if (solicitud.getIdMetodoEnvio().equals(1)) {
 
-            if (solicitud.getIdDireccionEnvio() == null
-                    || usuario.getIdDireccion() == null) {
+            if (solicitud.getIdDireccionEnvio() == null) {
 
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
                         "El despacho requiere una direccion registrada");
             }
 
-            if (!usuario.getIdDireccion().equals(
-                    solicitud.getIdDireccionEnvio())) {
+            Direccion direccion = direccionRepository.findById(
+                    solicitud.getIdDireccionEnvio()).orElse(null);
+
+            if (direccion == null) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Direccion no encontrada");
+            }
+
+            if (!usuario.getIdUsuario().equals(direccion.getIdUsuario())) {
 
                 throw new ResponseStatusException(
                         HttpStatus.FORBIDDEN,
                         "La direccion no corresponde al usuario");
             }
 
-            idDireccionEnvio = usuario.getIdDireccion();
+            if (!Boolean.TRUE.equals(direccion.getActivo())) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "La direccion no se encuentra activa");
+            }
+
+            if (!direccion.getIdDireccion().equals(usuario.getIdDireccion())) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "La direccion no corresponde a la direccion actual");
+            }
+
+            idDireccionEnvio = direccion.getIdDireccion();
 
         } else if (!solicitud.getIdMetodoEnvio().equals(2)) {
 
@@ -221,7 +266,6 @@ public class PedidoService {
                     HttpStatus.INTERNAL_SERVER_ERROR,
                     "Estado inicial no disponible");
         }
-
         Set<Integer> productosRegistrados = new HashSet<>();
 
         for (CrearDetallePedidoDTO detalle : solicitud.getDetalles()) {

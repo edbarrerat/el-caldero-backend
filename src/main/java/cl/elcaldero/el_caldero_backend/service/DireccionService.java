@@ -20,6 +20,9 @@ import cl.elcaldero.el_caldero_backend.repository.DireccionRepository;
 import cl.elcaldero.el_caldero_backend.repository.PedidoRepository;
 import cl.elcaldero.el_caldero_backend.repository.UsuarioRepository;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 @Service
 public class DireccionService {
 
@@ -27,16 +30,19 @@ public class DireccionService {
     private final ComunaRepository comunaRepository;
     private final UsuarioRepository usuarioRepository;
     private final PedidoRepository pedidoRepository;
+    private final EntityManager entityManager;
 
     public DireccionService(DireccionRepository direccionRepository,
-                            ComunaRepository comunaRepository,
-                            UsuarioRepository usuarioRepository,
-                            PedidoRepository pedidoRepository) {
-        this.direccionRepository = direccionRepository;
-        this.comunaRepository = comunaRepository;
-        this.usuarioRepository = usuarioRepository;
-        this.pedidoRepository = pedidoRepository;
-    }
+                        ComunaRepository comunaRepository,
+                        UsuarioRepository usuarioRepository,
+                        PedidoRepository pedidoRepository,
+                        EntityManager entityManager) {
+    this.direccionRepository = direccionRepository;
+    this.comunaRepository = comunaRepository;
+    this.usuarioRepository = usuarioRepository;
+    this.pedidoRepository = pedidoRepository;
+    this.entityManager = entityManager;
+}
 
     private Usuario obtenerUsuarioAutenticado() {
         Authentication autenticacion = SecurityContextHolder.getContext().getAuthentication();
@@ -119,93 +125,194 @@ public class DireccionService {
         return convertirARespuesta(direccion);
     }
 
+    private Usuario bloquearUsuario(Integer idUsuario) {
+        Usuario usuario = usuarioRepository.findByIdUsuario(idUsuario);
+
+        if (usuario == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Usuario no encontrado");
+        }
+
+        entityManager.refresh(usuario, LockModeType.PESSIMISTIC_WRITE);
+
+        return usuario;
+    }
+
+    private void desactivarDirecciones(Integer idUsuario) {
+
+        List<Direccion> direcciones =
+                direccionRepository.findByIdUsuarioAndActivoTrue(idUsuario);
+
+        for (Direccion direccion : direcciones) {
+
+            direccion.setActivo(false);
+            direccionRepository.save(direccion);
+        }
+    }
+
+    private void asociarDireccion(Usuario usuario, Direccion direccion) {
+
+        usuario.setIdDireccion(direccion.getIdDireccion());
+        usuarioRepository.save(usuario);
+    }
+
     @Transactional
     public DireccionRespuestaDTO crearDireccion(CrearDireccionDTO dto) {
+
         Usuario usuario = obtenerUsuarioAutenticado();
+
         Integer idUsuarioDestino;
 
         if (tieneRol("ADMINISTRADOR")) {
+
             if (dto.getIdUsuario() == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar el usuario de la direccion");
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Debe indicar el usuario de la direccion");
             }
+
             idUsuarioDestino = dto.getIdUsuario();
+
         } else if (tieneRol("CLIENTE")) {
+
             idUsuarioDestino = usuario.getIdUsuario();
-            if (dto.getIdUsuario() != null && !idUsuarioDestino.equals(dto.getIdUsuario())) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puede registrar direcciones para otro usuario");
+
+            if (dto.getIdUsuario() != null
+                    && !idUsuarioDestino.equals(dto.getIdUsuario())) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "No puede registrar direcciones para otro usuario");
             }
+
         } else {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tiene permisos para crear direcciones");
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "No tiene permisos para crear direcciones");
         }
 
-        if (usuarioRepository.findByIdUsuario(idUsuarioDestino) == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado");
-        }
+        Usuario usuarioDestino = bloquearUsuario(idUsuarioDestino);
 
         if (!comunaRepository.existsById(dto.getIdComuna())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La comuna indicada no existe");
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "La comuna indicada no existe");
         }
 
+        desactivarDirecciones(idUsuarioDestino);
+
         Direccion direccion = new Direccion();
+
         direccion.setCalle(dto.getCalle().trim());
         direccion.setNumero(dto.getNumero().trim());
-        direccion.setDepartamento(dto.getDepartamento() != null ? dto.getDepartamento().trim() : null);
-        direccion.setReferencia(dto.getReferencia() != null ? dto.getReferencia().trim() : null);
+        direccion.setDepartamento(dto.getDepartamento() != null
+                ? dto.getDepartamento().trim() : null);
+        direccion.setReferencia(dto.getReferencia() != null
+                ? dto.getReferencia().trim() : null);
         direccion.setIdComuna(dto.getIdComuna());
         direccion.setIdUsuario(idUsuarioDestino);
         direccion.setActivo(true);
 
-        return convertirARespuesta(direccionRepository.save(direccion));
+        Direccion guardada = direccionRepository.save(direccion);
+
+        asociarDireccion(usuarioDestino, guardada);
+
+        return convertirARespuesta(guardada);
     }
 
     @Transactional
-    public DireccionRespuestaDTO actualizarDireccion(Integer id, ActualizarDireccionDTO dto) {
+    public DireccionRespuestaDTO actualizarDireccion(
+            Integer id, ActualizarDireccionDTO dto) {
+
         Usuario usuario = obtenerUsuarioAutenticado();
+
+        Integer idUsuarioDestino =
+                direccionRepository.buscarIdUsuarioPorDireccion(id);
+
+        if (idUsuarioDestino == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Direccion no encontrada");
+        }
+
+        Usuario usuarioDestino = bloquearUsuario(idUsuarioDestino);
+
         Direccion existente = obtenerDireccionActiva(id);
+
         validarPermisos(usuario, existente);
 
         if (!comunaRepository.existsById(dto.getIdComuna())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La comuna indicada no existe");
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "La comuna indicada no existe");
         }
 
-        // Punto 5: Si la direccion ya fue usada en un pedido, se conserva inactiva y se crea una nueva. Así no la eliminamos y la almacenamos para mantener el historial de pedidos con su direccion respectiva de despacho.
+        Direccion direccion;
+
         if (pedidoRepository.existsByIdDireccionEnvio(id)) {
+
             existente.setActivo(false);
             direccionRepository.save(existente);
 
-            Direccion nueva = new Direccion();
-            nueva.setCalle(dto.getCalle().trim());
-            nueva.setNumero(dto.getNumero().trim());
-            nueva.setDepartamento(dto.getDepartamento() != null ? dto.getDepartamento().trim() : null);
-            nueva.setReferencia(dto.getReferencia() != null ? dto.getReferencia().trim() : null);
-            nueva.setIdComuna(dto.getIdComuna());
-            nueva.setIdUsuario(existente.getIdUsuario());
-            nueva.setActivo(true);
+            direccion = new Direccion();
+            direccion.setIdUsuario(existente.getIdUsuario());
+            direccion.setActivo(true);
 
-            return convertirARespuesta(direccionRepository.save(nueva));
+        } else {
+
+            direccion = existente;
         }
 
-        // Si nunca se uso en un pedido, se actualiza directamente
-        existente.setCalle(dto.getCalle().trim());
-        existente.setNumero(dto.getNumero().trim());
-        existente.setDepartamento(dto.getDepartamento() != null ? dto.getDepartamento().trim() : null);
-        existente.setReferencia(dto.getReferencia() != null ? dto.getReferencia().trim() : null);
-        existente.setIdComuna(dto.getIdComuna());
+        direccion.setCalle(dto.getCalle().trim());
+        direccion.setNumero(dto.getNumero().trim());
+        direccion.setDepartamento(dto.getDepartamento() != null
+                ? dto.getDepartamento().trim() : null);
+        direccion.setReferencia(dto.getReferencia() != null
+                ? dto.getReferencia().trim() : null);
+        direccion.setIdComuna(dto.getIdComuna());
 
-        return convertirARespuesta(direccionRepository.save(existente));
+        Direccion guardada = direccionRepository.save(direccion);
+
+        asociarDireccion(usuarioDestino, guardada);
+
+        return convertirARespuesta(guardada);
     }
 
     @Transactional
     public void eliminarDireccion(Integer id) {
         Usuario usuario = obtenerUsuarioAutenticado();
+
+        Integer idUsuarioDestino =
+                direccionRepository.buscarIdUsuarioPorDireccion(id);
+
+        if (idUsuarioDestino == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Direccion no encontrada");
+        }
+
+        Usuario usuarioDestino = bloquearUsuario(idUsuarioDestino);
+
         Direccion existente = obtenerDireccionActiva(id);
+
         validarPermisos(usuario, existente);
 
-        // validamos si la direccion fue usada en pedidos anteriores, sí lo fue, se desactiva, en caso contrario se elimina. Esto se hace para mantener el historial de pedidos con su dirección respectiva de despacho.
+        if (id.equals(usuarioDestino.getIdDireccion())) {
+
+            usuarioDestino.setIdDireccion(null);
+            usuarioRepository.saveAndFlush(usuarioDestino);
+        }
+
         if (pedidoRepository.existsByIdDireccionEnvio(id)) {
+
             existente.setActivo(false);
             direccionRepository.save(existente);
+
         } else {
+
             direccionRepository.delete(existente);
         }
     }

@@ -61,7 +61,7 @@ public class DireccionController {
 
     @Operation(
         summary = "Registrar direccion",
-        description = "Registra una direccion de despacho. El cliente registra direcciones para su propia cuenta. El administrador debe indicar el identificador del usuario destinatario."
+        description = "Registra una direccion de despacho y la establece como direccion actual del usuario. Las direcciones activas anteriores se desactivan. El cliente registra su propia direccion y el administrador debe indicar el usuario destinatario."
     )
     @ApiResponse(responseCode = "201", description = "Direccion registrada correctamente")
     @ApiResponse(responseCode = "400", description = "Datos invalidos, comuna inexistente o usuario no indicado", content = @Content)
@@ -74,7 +74,7 @@ public class DireccionController {
 
     @Operation(
         summary = "Actualizar direccion",
-        description = "Modifica una direccion. Si la direccion ya fue utilizada en pedidos anteriores, se conserva inactiva para mantener el historial y se crea una nueva."
+        description = "Actualiza la direccion actual del usuario. Si fue utilizada en pedidos anteriores, se conserva inactiva y se crea una nueva direccion."
     )
     @ApiResponse(responseCode = "200", description = "Direccion actualizada correctamente")
     @ApiResponse(responseCode = "400", description = "Datos invalidos o comuna inexistente", content = @Content)
