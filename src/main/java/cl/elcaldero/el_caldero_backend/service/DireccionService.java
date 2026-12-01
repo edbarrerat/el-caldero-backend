@@ -168,7 +168,7 @@ public class DireccionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La comuna indicada no existe");
         }
 
-        // Punto 5: Si la direccion ya fue usada en un pedido, se conserva inactiva y se crea una nueva
+        // Punto 5: Si la direccion ya fue usada en un pedido, se conserva inactiva y se crea una nueva. Así no la eliminamos y la almacenamos para mantener el historial de pedidos con su direccion respectiva de despacho.
         if (pedidoRepository.existsByIdDireccionEnvio(id)) {
             existente.setActivo(false);
             direccionRepository.save(existente);
@@ -201,7 +201,7 @@ public class DireccionService {
         Direccion existente = obtenerDireccionActiva(id);
         validarPermisos(usuario, existente);
 
-        // Si esta asociada a un pedido, se desactiva para no romper el historial; si no, se borra fisicamente
+        // validamos si la direccion fue usada en pedidos anteriores, sí lo fue, se desactiva, en caso contrario se elimina. Esto se hace para mantener el historial de pedidos con su dirección respectiva de despacho.
         if (pedidoRepository.existsByIdDireccionEnvio(id)) {
             existente.setActivo(false);
             direccionRepository.save(existente);
